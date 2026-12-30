@@ -65,6 +65,7 @@ namespace TalosChallenge.WebApi.Extensions
                 {
                     context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 
+                    // Si el limitador informa cuánto falta para reintentar, lo devolvemos en el header Retry-After.
                     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
                     {
                         context.HttpContext.Response.Headers.RetryAfter =

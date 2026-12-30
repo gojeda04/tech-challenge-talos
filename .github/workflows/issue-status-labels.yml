@@ -1,0 +1,94 @@
+name: Update Issue Status Labels
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, closed]
+    branches:
+      - dev
+      - main
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  update-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update linked issue labels
+        uses: actions/github-script@v7
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        with:
+          script: |
+            const body = process.env.PR_BODY || '';
+            const baseRef = process.env.BASE_REF;
+            const action = process.env.ACTION;
+            const merged = process.env.MERGED === 'true';
+
+            // Busca referencias tipo: Closes #2, Fixes #2, Resolves #2 (case-insensitive)
+            const regex = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/gi;
+            const issueNumbers = new Set();
+            let match;
+            while ((match = regex.exec(body)) !== null) {
+              issueNumbers.add(Number(match[1]));
+            }
+
+            if (issueNumbers.size === 0) {
+              core.info('No se encontraron issues vinculados con palabras clave en el body del PR.');
+              return;
+            }
+
+            const managedLabels = [
+              'status: in-progress',
+              'status: in-review',
+              'status: merged-to-dev',
+              'status: ready-for-prod'
+            ];
+
+            let targetLabel = null;
+            if ((action === 'opened' || action === 'reopened' || action === 'edited') && baseRef === 'dev') {
+              targetLabel = 'status: in-review';
+            } else if (action === 'closed' && merged && baseRef === 'dev') {
+              targetLabel = 'status: merged-to-dev';
+            } else if (action === 'closed' && merged && baseRef === 'main') {
+              targetLabel = null; // Limpia labels intermedias al llegar a main
+            } else {
+              core.info(`No hay transición configurada para action=${action}, base=${baseRef}, merged=${merged}.`);
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+
+            for (const issue_number of issueNumbers) {
+              const { data: currentLabels } = await github.rest.issues.listLabelsOnIssue({
+                owner,
+                repo,
+                issue_number
+              });
+
+              for (const label of currentLabels) {
+                if (managedLabels.includes(label.name) && label.name !== targetLabel) {
+                  await github.rest.issues.removeLabel({
+                    owner,
+                    repo,
+                    issue_number,
+                    name: label.name
+                  });
+                }
+              }
+
+              if (targetLabel && !currentLabels.some(l => l.name === targetLabel)) {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number,
+                  labels: [targetLabel]
+                });
+              }
+
+              core.info(`Issue #${issue_number} actualizado -> ${targetLabel ?? 'sin label intermedia'}`);
+            }
