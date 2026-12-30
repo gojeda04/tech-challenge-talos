@@ -19,8 +19,9 @@ var app = builder.Build();
 // Aplica los middlewares globales (manejo de excepciones, HSTS, HTTPS, security headers, rate limiting y X-API-KEY).
 app.UseAppMiddlewares();
 
-// Mapea los endpoints de Users.
+// Mapea los endpoints de Users y Addresses.
 app.MapUsersEndpoints();
+app.MapAddressesEndpoints();
 
 // Arranca el servidor web y empieza a escuchar peticiones HTTP.
 app.Run(); 

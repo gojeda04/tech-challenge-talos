@@ -1,8 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
-using TalosChallenge.WebApi.Application.Users.Commands;
-using TalosChallenge.WebApi.Application.Users.Queries;
 using TalosChallenge.WebApi.Auth;
 using TalosChallenge.WebApi.Database;
 
@@ -34,12 +32,8 @@ namespace TalosChallenge.WebApi.Extensions
             // Registra todos los validadores de FluentValidation de este ensamblado.
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
 
-            // Registra los handlers CQRS del módulo de Users.
-            services.AddScoped<CreateUserHandler>();
-            services.AddScoped<UpdateUserHandler>();
-            services.AddScoped<DeleteUserHandler>();
-            services.AddScoped<GetUsersHandler>();
-            services.AddScoped<GetUserByIdHandler>();
+            // Registra automáticamente todos los handlers CQRS (*Handler) como Scoped.
+            services.AddApplicationHandlers();
 
             // Lee los límites desde configuración (por defecto 60 requests por minuto).
             // Así, en los tests con WebApplicationFactory se puede subir el límite sin tocar este código.
@@ -81,6 +75,24 @@ namespace TalosChallenge.WebApi.Extensions
             });
 
             // Devuelve el mismo IServiceCollection para poder encadenar otros registros si hace falta.
+            return services;
+        }
+
+        /// <summary>
+        /// Registra automáticamente por convención todos los handlers CQRS del ensamblado
+        /// (clases concretas cuyo nombre termina en <c>Handler</c>) con ciclo de vida <c>Scoped</c>.
+        /// </summary>
+        public static IServiceCollection AddApplicationHandlers(this IServiceCollection services)
+        {
+            var handlerTypes = typeof(ServiceCollectionExtensions).Assembly
+                .GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.Name.EndsWith("Handler", StringComparison.Ordinal));
+
+            foreach (var handlerType in handlerTypes)
+            {
+                services.AddScoped(handlerType);
+            }
+
             return services;
         }
     }
