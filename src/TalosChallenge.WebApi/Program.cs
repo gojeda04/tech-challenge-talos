@@ -1,41 +1,16 @@
-using Microsoft.EntityFrameworkCore;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Extensions;
 
+// Crea el builder de la app y carga la configuración (appsettings.json, variables de entorno, etc.).
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+// Registra los servicios de la aplicación (base de datos SQLite y opciones de API Key).
+builder.Services.AddAppServices(builder.Configuration);
 
-// Add services to the container.
-
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
-
+// Construye la aplicación con todos los servicios ya configurados.
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Aplica los middlewares globales (redirección HTTPS y validación de X-API-KEY).
+app.UseAppMiddlewares();
 
-app.UseHttpsRedirection();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-});
-
+// Arranca el servidor web y empieza a escuchar peticiones HTTP.
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
