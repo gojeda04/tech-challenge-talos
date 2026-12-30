@@ -1,16 +1,29 @@
+using TalosChallenge.WebApi.Endpoints;
 using TalosChallenge.WebApi.Extensions;
 
 // Crea el builder de la app y carga la configuración (appsettings.json, variables de entorno, etc.).
 var builder = WebApplication.CreateBuilder(args);
 
-// Registra los servicios de la aplicación (base de datos SQLite, opciones de API Key y rate limiting).
+// Limita el tamaño máximo del body de las peticiones a 1 MB para evitar payloads excesivos.
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 1 * 1024 * 1024;
+});
+
+// Registra los servicios de la aplicación (SQLite, API Key, ProblemDetails, FluentValidation, handlers y rate limiting).
 builder.Services.AddAppServices(builder.Configuration);
 
 // Construye la aplicación con todos los servicios ya configurados.
 var app = builder.Build();
 
-// Aplica los middlewares globales (redirección HTTPS, rate limiting y validación de X-API-KEY).
+// Aplica los middlewares globales (manejo de excepciones, HSTS, HTTPS, security headers, rate limiting y X-API-KEY).
 app.UseAppMiddlewares();
 
+// Mapea los endpoints de Users.
+app.MapUsersEndpoints();
+
 // Arranca el servidor web y empieza a escuchar peticiones HTTP.
-app.Run();
+app.Run(); 
+
+//Exponer Program para pruebas de IntegraciónebApi
+public partial class Program { }

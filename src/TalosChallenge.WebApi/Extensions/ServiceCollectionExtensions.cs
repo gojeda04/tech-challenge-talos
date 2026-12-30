@@ -1,5 +1,8 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
+using TalosChallenge.WebApi.Application.Users.Commands;
+using TalosChallenge.WebApi.Application.Users.Queries;
 using TalosChallenge.WebApi.Auth;
 using TalosChallenge.WebApi.Database;
 
@@ -11,7 +14,7 @@ namespace TalosChallenge.WebApi.Extensions
     public static class ServiceCollectionExtensions
     {
         /// <summary>
-        /// Registra la base de datos y las configuraciones principales que usa toda la API.
+        /// Registra la base de datos, seguridad, validadores, handlers y configuraciones principales de la API.
         /// </summary>
         public static IServiceCollection AddAppServices(this IServiceCollection services, IConfiguration configuration)
         {
@@ -25,7 +28,20 @@ namespace TalosChallenge.WebApi.Extensions
             // Enlaza esa sección con la clase ApiKeyOptions para poder inyectarla con IOptions<ApiKeyOptions>.
             services.Configure<ApiKeyOptions>(apiKeyOptionsSection);
 
-            // Lee los límites desde configuración (con valores por defecto de 60 requests por minuto).
+            // Habilita respuestas estándar ProblemDetails para errores no controlados.
+            services.AddProblemDetails();
+
+            // Registra todos los validadores de FluentValidation de este ensamblado.
+            services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
+
+            // Registra los handlers CQRS del módulo de Users.
+            services.AddScoped<CreateUserHandler>();
+            services.AddScoped<UpdateUserHandler>();
+            services.AddScoped<DeleteUserHandler>();
+            services.AddScoped<GetUsersHandler>();
+            services.AddScoped<GetUserByIdHandler>();
+
+            // Lee los límites desde configuración (por defecto 60 requests por minuto).
             // Así, en los tests con WebApplicationFactory se puede subir el límite sin tocar este código.
             var permitLimit = configuration.GetValue("RateLimiting:PermitLimit", 60);
             var windowSeconds = configuration.GetValue("RateLimiting:WindowSeconds", 60);

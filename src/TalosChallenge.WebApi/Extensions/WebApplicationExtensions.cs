@@ -1,4 +1,5 @@
 using TalosChallenge.WebApi.Auth;
+using TalosChallenge.WebApi.Middleware;
 
 namespace TalosChallenge.WebApi.Extensions
 {
@@ -12,8 +13,20 @@ namespace TalosChallenge.WebApi.Extensions
         /// </summary>
         public static WebApplication UseAppMiddlewares(this WebApplication app)
         {
+            // Captura excepciones no controladas y responde un ProblemDetails genérico (500) sin filtrar detalles internos.
+            app.UseExceptionHandler();
+
+            // En entornos que no sean Development, exige HTTPS con HSTS.
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHsts();
+            }
+
             // Redirige automáticamente las peticiones HTTP a HTTPS.
             app.UseHttpsRedirection();
+
+            // Agrega headers básicos de seguridad en cada respuesta.
+            app.UseMiddleware<SecurityHeadersMiddleware>();
 
             // Aplica el límite de peticiones por IP antes de validar la API Key (frena ráfagas y fuerza bruta).
             app.UseRateLimiter();

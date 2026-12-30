@@ -1,0 +1,13 @@
+### 1. Sin header X-API-KEY (esperado: 401 Unauthorized)
+GET {{host}}/users
+Accept: application/json
+
+### 2. Con X-API-KEY inválido (esperado: 401 Unauthorized)
+GET {{host}}/users
+Accept: application/json
+X-API-KEY: clave-invalida
+
+### 3. Con X-API-KEY válido (esperado: 200 OK)
+GET {{host}}/users
+Accept: application/json
+X-API-KEY: {{apiKey}}

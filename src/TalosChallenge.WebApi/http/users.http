@@ -1,0 +1,88 @@
+### 1. Crear usuario (esperado: 201 Created)
+# @name createUser
+POST {{host}}/users
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "name": "Juan Pérez",
+  "email": "juan@ejemplo.com",
+  "password": "Password123!"
+}
+
+### 2. Crear usuario con email duplicado (esperado: 409 Conflict)
+POST {{host}}/users
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "name": "Juan Duplicado",
+  "email": "juan@ejemplo.com",
+  "password": "Password123!"
+}
+
+### 3. Crear usuario con datos inválidos (esperado: 400 Bad Request)
+POST {{host}}/users
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "name": "",
+  "email": "no-es-email",
+  "password": "123"
+}
+
+### 4. Listar usuarios paginado (esperado: 200 OK)
+GET {{host}}/users?page=1&pageSize=10
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 5. Listar solo usuarios activos (esperado: 200 OK)
+GET {{host}}/users?isActive=true&page=1&pageSize=10
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 6. Listar con paginación inválida (esperado: 400 Bad Request)
+GET {{host}}/users?page=0&pageSize=999
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 7. Obtener usuario por Id (esperado: 200 OK)
+GET {{host}}/users/1
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 8. Obtener usuario inexistente (esperado: 404 Not Found)
+GET {{host}}/users/999999
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 9. Actualizar usuario (esperado: 200 OK)
+PUT {{host}}/users/1
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "name": "Juan Carlos Pérez",
+  "email": "juan@ejemplo.com",
+  "isActive": false
+}
+
+### 10. Actualizar usuario inexistente (esperado: 404 Not Found)
+PUT {{host}}/users/999999
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "name": "No Existe",
+  "email": "noexiste@ejemplo.com",
+  "isActive": true
+}
+
+### 11. Eliminar usuario (esperado: 204 No Content)
+DELETE {{host}}/users/1
+X-API-KEY: {{apiKey}}
+
+### 12. Eliminar usuario inexistente (esperado: 404 Not Found)
+DELETE {{host}}/users/999999
+X-API-KEY: {{apiKey}}
