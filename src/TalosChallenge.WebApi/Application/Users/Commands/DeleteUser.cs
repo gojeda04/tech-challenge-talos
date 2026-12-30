@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TalosChallenge.WebApi.Common;
 using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Extensions;
 
 namespace TalosChallenge.WebApi.Application.Users.Commands;
 
@@ -12,8 +13,7 @@ public sealed class DeleteUserHandler(AppDbContext db)
         DeleteUserCommand command,
         CancellationToken cancellationToken = default)
     {
-        var user = await db.Users
-            .FirstOrDefaultAsync(u => u.Id == command.Id, cancellationToken);
+        var user = await db.Users.GetByIdAsync(command.Id, cancellationToken);
 
         if (user is null)
         {
