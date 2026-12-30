@@ -1,0 +1,37 @@
+### 1. Listar monedas (esperado: 200 OK con el seed PYG, USD, EUR, BRL, ARS)
+GET {{host}}/currencies
+Accept: application/json
+X-API-KEY: {{apiKey}}
+
+### 2. Crear moneda nueva (esperado: 201 Created)
+POST {{host}}/currencies
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "code": "GBP",
+  "name": "Libra Esterlina",
+  "rateToBase": 7600
+}
+
+### 3. Código duplicado (esperado: 409 Conflict)
+POST {{host}}/currencies
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "code": "usd",
+  "name": "Dólar Duplicado",
+  "rateToBase": 6000
+}
+
+### 4. Payload inválido (esperado: 400 Bad Request)
+POST {{host}}/currencies
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "code": "TOOLONG",
+  "name": "",
+  "rateToBase": 0
+}

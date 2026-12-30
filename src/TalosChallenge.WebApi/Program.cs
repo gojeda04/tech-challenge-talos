@@ -22,6 +22,7 @@ app.UseAppMiddlewares();
 // Mapea los endpoints de Users y Addresses.
 app.MapUsersEndpoints();
 app.MapAddressesEndpoints();
+app.MapCurrenciesEndpoints();
 
 // Arranca el servidor web y empieza a escuchar peticiones HTTP.
 app.Run(); 
