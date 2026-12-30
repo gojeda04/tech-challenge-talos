@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TalosChallenge.WebApi/TalosChallenge.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TalosChallenge.Tests/TalosChallenge.Tests.csproj" />
+  </Folder>
+</Solution>
