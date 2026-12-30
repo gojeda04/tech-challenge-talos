@@ -15,6 +15,9 @@ namespace TalosChallenge.WebApi.Extensions
             // Redirige automáticamente las peticiones HTTP a HTTPS.
             app.UseHttpsRedirection();
 
+            // Aplica el límite de peticiones por IP antes de validar la API Key (frena ráfagas y fuerza bruta).
+            app.UseRateLimiter();
+
             // Valida que cada petición traiga el header X-API-KEY correcto; si no, responde 401.
             app.UseMiddleware<ApiKeyMiddleware>();
 
