@@ -1,4 +1,4 @@
-﻿namespace TalosChallenge.WebApi.Domain.Entities;
+namespace TalosChallenge.WebApi.Domain.Entities;
 
 public sealed class User : BaseEntity
 {
@@ -20,10 +20,11 @@ public sealed class User : BaseEntity
         PasswordSalt = passwordSalt;
     }
 
-    public void Update(string name, string email)
+    public void Update(string name, string email, bool isActive)
     {
         Name = name;
         Email = email;
+        IsActive = isActive;
     }
 
     public void ChangePassword(byte[] newHash, byte[] newSalt)

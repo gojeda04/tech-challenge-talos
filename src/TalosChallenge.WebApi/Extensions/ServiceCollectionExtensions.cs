@@ -1,4 +1,8 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
+using TalosChallenge.WebApi.Application.Users.Commands;
+using TalosChallenge.WebApi.Application.Users.Queries;
 using TalosChallenge.WebApi.Auth;
 using TalosChallenge.WebApi.Database;
 
@@ -10,7 +14,7 @@ namespace TalosChallenge.WebApi.Extensions
     public static class ServiceCollectionExtensions
     {
         /// <summary>
-        /// Registra la base de datos y las configuraciones principales que usa toda la API.
+        /// Registra la base de datos, seguridad, validadores, handlers y configuraciones principales de la API.
         /// </summary>
         public static IServiceCollection AddAppServices(this IServiceCollection services, IConfiguration configuration)
         {
@@ -23,6 +27,57 @@ namespace TalosChallenge.WebApi.Extensions
             var apiKeyOptionsSection = configuration.GetSection(ApiKeyOptions.SectionName);
             // Enlaza esa sección con la clase ApiKeyOptions para poder inyectarla con IOptions<ApiKeyOptions>.
             services.Configure<ApiKeyOptions>(apiKeyOptionsSection);
+
+            // Habilita respuestas estándar ProblemDetails para errores no controlados.
+            services.AddProblemDetails();
+
+            // Registra todos los validadores de FluentValidation de este ensamblado.
+            services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);
+
+            // Registra los handlers CQRS del módulo de Users.
+            services.AddScoped<CreateUserHandler>();
+            services.AddScoped<UpdateUserHandler>();
+            services.AddScoped<DeleteUserHandler>();
+            services.AddScoped<GetUsersHandler>();
+            services.AddScoped<GetUserByIdHandler>();
+
+            // Lee los límites desde configuración (por defecto 60 requests por minuto).
+            // Así, en los tests con WebApplicationFactory se puede subir el límite sin tocar este código.
+            var permitLimit = configuration.GetValue("RateLimiting:PermitLimit", 60);
+            var windowSeconds = configuration.GetValue("RateLimiting:WindowSeconds", 60);
+
+            // Configura Rate Limiting global con ventana fija por IP.
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = permitLimit,
+                            Window = TimeSpan.FromSeconds(windowSeconds),
+                            QueueLimit = 0 // Sin cola: si se pasa del límite, rechaza directo con 429.
+                        }));
+
+                options.OnRejected = async (context, token) =>
+                {
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    {
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                    }
+
+                    await context.HttpContext.Response.WriteAsJsonAsync(new
+                    {
+                        title = "Too many requests",
+                        status = StatusCodes.Status429TooManyRequests
+                    }, cancellationToken: token);
+                };
+            });
 
             // Devuelve el mismo IServiceCollection para poder encadenar otros registros si hace falta.
             return services;
