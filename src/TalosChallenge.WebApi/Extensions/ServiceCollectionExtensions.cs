@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 using TalosChallenge.WebApi.Auth;
 using TalosChallenge.WebApi.Database;
 
@@ -23,6 +24,45 @@ namespace TalosChallenge.WebApi.Extensions
             var apiKeyOptionsSection = configuration.GetSection(ApiKeyOptions.SectionName);
             // Enlaza esa sección con la clase ApiKeyOptions para poder inyectarla con IOptions<ApiKeyOptions>.
             services.Configure<ApiKeyOptions>(apiKeyOptionsSection);
+
+            // Lee los límites desde configuración (con valores por defecto de 60 requests por minuto).
+            // Así, en los tests con WebApplicationFactory se puede subir el límite sin tocar este código.
+            var permitLimit = configuration.GetValue("RateLimiting:PermitLimit", 60);
+            var windowSeconds = configuration.GetValue("RateLimiting:WindowSeconds", 60);
+
+            // Configura Rate Limiting global con ventana fija por IP.
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = permitLimit,
+                            Window = TimeSpan.FromSeconds(windowSeconds),
+                            QueueLimit = 0 // Sin cola: si se pasa del límite, rechaza directo con 429.
+                        }));
+
+                options.OnRejected = async (context, token) =>
+                {
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+
+                    // Si el limitador informa cuánto falta para reintentar, lo devolvemos en el header Retry-After.
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    {
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                    }
+
+                    await context.HttpContext.Response.WriteAsJsonAsync(new
+                    {
+                        title = "Too many requests",
+                        status = StatusCodes.Status429TooManyRequests
+                    }, cancellationToken: token);
+                };
+            });
 
             // Devuelve el mismo IServiceCollection para poder encadenar otros registros si hace falta.
             return services;
