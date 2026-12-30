@@ -1,4 +1,4 @@
-name: Update Issue Status Labels
+name: Update Issue Status Labels & Project Board
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ permissions:
   pull-requests: read
 
 jobs:
-  update-labels:
+  update-status:
     runs-on: ubuntu-latest
     steps:
       - name: Update linked issue labels
@@ -91,4 +91,119 @@ jobs:
               }
 
               core.info(`Issue #${issue_number} actualizado -> ${targetLabel ?? 'sin label intermedia'}`);
+            }
+
+      - name: Move linked issues in GitHub Project #2
+        if: env.HAS_PROJECT_TOKEN == 'true'
+        uses: actions/github-script@v7
+        env:
+          HAS_PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN != '' }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          ACTION: ${{ github.event.action }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          PROJECT_OWNER: gojeda04
+          PROJECT_NUMBER: "2"
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = process.env.PR_BODY || '';
+            const baseRef = process.env.BASE_REF;
+            const action = process.env.ACTION;
+            const merged = process.env.MERGED === 'true';
+
+            let targetStatus = null;
+            if ((action === 'opened' || action === 'reopened' || action === 'edited') && baseRef === 'dev') {
+              targetStatus = 'In review';
+            } else if (action === 'closed' && merged && baseRef === 'dev') {
+              targetStatus = 'Merged to dev';
+            } else if (action === 'closed' && merged && baseRef === 'main') {
+              targetStatus = 'Done';
+            } else {
+              return;
+            }
+
+            const regex = /\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/gi;
+            const issueNumbers = new Set();
+            let match;
+            while ((match = regex.exec(body)) !== null) {
+              issueNumbers.add(Number(match[1]));
+            }
+            if (issueNumbers.size === 0) return;
+
+            const ownerLogin = process.env.PROJECT_OWNER;
+            const projectNumber = Number(process.env.PROJECT_NUMBER);
+
+            // 1. Obtener ID del proyecto, campo Status y sus opciones
+            const projectData = await github.graphql(`
+              query($login: String!, $number: Int!) {
+                user(login: $login) {
+                  projectV2(number: $number) {
+                    id
+                    field(name: "Status") {
+                      ... on ProjectV2SingleSelectField {
+                        id
+                        options { id name }
+                      }
+                    }
+                  }
+                }
+              }
+            `, { login: ownerLogin, number: projectNumber });
+
+            const project = projectData.user?.projectV2;
+            if (!project?.id || !project?.field?.id) {
+              throw new Error('No se encontró el Project #2 o el campo Status.');
+            }
+
+            const option = project.field.options.find(
+              o => o.name.toLowerCase() === targetStatus.toLowerCase()
+            );
+            if (!option) {
+              throw new Error(`No existe la columna "${targetStatus}" en el campo Status.`);
+            }
+
+            // 2. Para cada issue vinculado, agregarlo al proyecto (si no está) y moverlo
+            const { owner, repo } = context.repo;
+            for (const issueNumber of issueNumbers) {
+              const issueData = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    issue(number: $number) { id }
+                  }
+                }
+              `, { owner, repo, number: issueNumber });
+
+              const issueId = issueData.repository?.issue?.id;
+              if (!issueId) continue;
+
+              const addResult = await github.graphql(`
+                mutation($projectId: ID!, $contentId: ID!) {
+                  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+                    item { id }
+                  }
+                }
+              `, { projectId: project.id, contentId: issueId });
+
+              const itemId = addResult.addProjectV2ItemById.item.id;
+
+              await github.graphql(`
+                mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId: $projectId
+                    itemId: $itemId
+                    fieldId: $fieldId
+                    value: { singleSelectOptionId: $optionId }
+                  }) {
+                    projectV2Item { id }
+                  }
+                }
+              `, {
+                projectId: project.id,
+                itemId,
+                fieldId: project.field.id,
+                optionId: option.id
+              });
+
+              core.info(`Issue #${issueNumber} movido a "${targetStatus}" en Project #${projectNumber}`);
             }
