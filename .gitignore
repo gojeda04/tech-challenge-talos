@@ -495,3 +495,7 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# Local audit and application logs
+logs/
+*.log

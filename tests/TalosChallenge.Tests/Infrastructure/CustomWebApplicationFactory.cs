@@ -4,8 +4,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using TalosChallenge.WebApi.Infrastructure.Auth;
+using TalosChallenge.WebApi.Infrastructure.Audit;
 using TalosChallenge.WebApi.Infrastructure.Database;
+using TalosChallenge.WebApi.Infrastructure.Security;
 
 namespace TalosChallenge.Tests.Infrastructure;
 
@@ -19,6 +20,11 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     /// API Key válida utilizada por los clientes autorizados en los tests.
     /// </summary>
     public const string TestApiKey = "API-KEY-TEST";
+
+    /// <summary>
+    /// Ruta del archivo temporal de auditoría usado por esta instancia de pruebas.
+    /// </summary>
+    public string AuditLogPath { get; } = Path.Combine(Path.GetTempPath(), $"talos-audit-{Guid.NewGuid():N}.log");
 
     // Se mantiene abierta durante la vida de la factory porque SQLite en memoria
     // destruye la base de datos al cerrarse la última conexión.
@@ -59,12 +65,15 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("ApiKey:Key", TestApiKey);
         builder.UseSetting("RateLimiting:PermitLimit", _permitLimit.ToString());
         builder.UseSetting("RateLimiting:WindowSeconds", _windowSeconds.ToString());
+        builder.UseSetting("Audit:LogPath", AuditLogPath);
 
         builder.ConfigureServices(services =>
         {
-            // Reemplaza la conexión SQLite a archivo por la conexión en memoria aislada.
+            // Reemplaza la conexión SQLite a archivo por la conexión en memoria aislada manteniendo el AuditInterceptor.
             services.RemoveAll<DbContextOptions<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<AppDbContext>((sp, options) => options
+                .UseSqlite(_connection)
+                .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
 
             // Crea el esquema y aplica datos semilla en la base en memoria.
             using var scope = services.BuildServiceProvider().CreateScope();
@@ -90,6 +99,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         if (disposing)
         {
             _connection.Dispose();
+            if (File.Exists(AuditLogPath))
+            {
+                File.Delete(AuditLogPath);
+            }
         }
     }
 }

@@ -4,10 +4,10 @@ using TalosChallenge.WebApi.Extensions;
 // Crea el builder de la app y carga la configuración (appsettings.json, variables de entorno, etc.).
 var builder = WebApplication.CreateBuilder(args);
 
-// Limita el tamaño máximo del body de las peticiones a 1 MB para evitar payloads excesivos.
+// Limita el tamaño máximo del body de las peticiones a 64 KB para evitar payloads excesivos.
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxRequestBodySize = 1 * 1024 * 1024;
+    options.Limits.MaxRequestBodySize = 64 * 1024;
 });
 
 // Registra los servicios de la aplicación (SQLite, API Key, ProblemDetails, FluentValidation, handlers y rate limiting).

@@ -1,10 +1,19 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using TalosChallenge.WebApi.Application.Common;
 using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.WebApi.Application.CurrencyConversion.Commands;
 
-public sealed record ConvertCurrencyQuery(string FromCurrencyCode, string ToCurrencyCode, decimal Amount);
+public sealed record ConvertCurrencyQuery(string FromCurrencyCode, string ToCurrencyCode, decimal Amount)
+    : INormalizable<ConvertCurrencyQuery>
+{
+    public ConvertCurrencyQuery Normalize() => this with
+    {
+        FromCurrencyCode = TextNormalizer.Code(FromCurrencyCode),
+        ToCurrencyCode = TextNormalizer.Code(ToCurrencyCode)
+    };
+}
 
 public sealed class ConvertCurrencyValidator : AbstractValidator<ConvertCurrencyQuery>
 {

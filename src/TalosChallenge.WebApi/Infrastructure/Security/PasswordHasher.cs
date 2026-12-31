@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace TalosChallenge.WebApi.Infrastructure.Auth;
+namespace TalosChallenge.WebApi.Infrastructure.Security;
 
 /// <summary>
 /// Genera y verifica hashes de contraseña usando PBKDF2 con SHA-256 y salt aleatorio.

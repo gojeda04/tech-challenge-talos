@@ -1,4 +1,4 @@
-namespace TalosChallenge.WebApi.Infrastructure.Middleware;
+namespace TalosChallenge.WebApi.Infrastructure.Security;
 
 /// <summary>
 /// Agrega headers básicos de seguridad a todas las respuestas HTTP.

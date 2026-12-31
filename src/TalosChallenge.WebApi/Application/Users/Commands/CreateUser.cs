@@ -1,13 +1,22 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using TalosChallenge.WebApi.Infrastructure.Auth;
+using TalosChallenge.WebApi.Infrastructure.Security;
 using TalosChallenge.WebApi.Application.Common;
 using TalosChallenge.WebApi.Infrastructure.Database;
 using TalosChallenge.WebApi.Domain.Entities;
 
 namespace TalosChallenge.WebApi.Application.Users.Commands;
 
-public sealed record CreateUserCommand(string Name, string Email, string Password);
+public sealed record CreateUserCommand(string Name, string Email, string Password)
+    : INormalizable<CreateUserCommand>
+{
+    // La contraseña no se modifica: un espacio puede formar parte de ella.
+    public CreateUserCommand Normalize() => this with
+    {
+        Name = TextNormalizer.Clean(Name),
+        Email = TextNormalizer.Email(Email)
+    };
+}
 
 public sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>
 {

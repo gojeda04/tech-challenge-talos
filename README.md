@@ -9,9 +9,15 @@ API REST construida con **.NET 10 Minimal APIs**, **EF Core + SQLite**, **CQRS l
 - **Currencies (`/currencies`)**: listado y alta de monedas con código ISO de 3 letras (único, normalizado a mayúsculas) y datos semilla (`PYG`, `USD`, `EUR`, `BRL`, `ARS`).
 - **Currency Conversion (`/currency/convert`)**: conversión entre dos monedas existentes usando `RateToBase` con redondeo a 6 decimales.
 - **Seguridad y resiliencia**:
-  - Autenticación mediante header **`X-API-KEY`** (`CryptographicOperations.FixedTimeEquals`).
+  - Autenticación mediante header **`X-API-KEY`** comparando hashes **SHA-256** en tiempo constante (`CryptographicOperations.FixedTimeEquals`), con *fail-fast* en startup si falta `ApiKey:Key`.
+  - Sanitización y normalización de formato (`TextNormalizer`, `INormalizable<T>`) antes de validar con FluentValidation, y rechazo de campos JSON no previstos (`UnmappedMemberHandling.Disallow`).
   - **Rate Limiting** global de ventana fija por IP (`60` req / `60` s por defecto) con header `Retry-After` en respuestas `429`.
-  - Headers de seguridad (`SecurityHeadersMiddleware`), `HSTS` fuera de *Development*, `ProblemDetails` global y límite de payload de `1 MB`.
+  - Manejador global de excepciones (`GlobalExceptionHandler : IExceptionHandler`) que devuelve `ProblemDetails` uniforme con `traceId`, mapea conflictos `UNIQUE` de SQLite (`2067`) a `409 Conflict` y registra errores sin filtrar detalles internos.
+  - Headers de seguridad (`SecurityHeadersMiddleware`), `HSTS` fuera de *Development*, `UseStatusCodePages()` y límite de payload de `64 KB`.
+- **Observabilidad y auditoría**:
+  - Endpoint **`GET /health`** (excluido de `X-API-KEY`) que verifica conectividad con SQLite (`200 Healthy` / `503 Unhealthy`).
+  - Logging estructurado con `IncludeScopes: true` (`TraceId` correlacionado con los errores).
+  - Auditoría automática en archivo JSON Lines (**`logs/audit.log`**) mediante `AuditInterceptor` (sin tabla `AuditLogs` ni migración extra), ocultando propiedades sensibles (`PasswordHash`, `PasswordSalt`) como `"[oculto]"`.
 - **Automatización y CI**:
   - GitHub Actions (`ci.yml`): build y tests en `pull_request` y `push` hacia `dev` y `main`.
   - Sincronización automática de labels de estado y tablero de GitHub Projects (`issue-status-labels.yml`).
@@ -35,9 +41,10 @@ src/TalosChallenge.WebApi/
 ├── Domain/
 │   └── Entities/             # BaseEntity, User, Address, Currency
 ├── Infrastructure/
+│   ├── Audit/                # AuditInterceptor (auditoría en logs/audit.log)
 │   ├── Database/             # AppDbContext, Configurations, Migrations
-│   ├── Auth/                 # ApiKeyMiddleware, ApiKeyOptions, PasswordHasher
-│   └── Middleware/           # SecurityHeadersMiddleware
+│   ├── Health/               # DatabaseHealthCheck (/health)
+│   └── Security/             # ApiKeyMiddleware, ApiKeyOptions, PasswordHasher, SecurityHeadersMiddleware
 ├── Extensions/               # DbSetExtensions, ServiceCollectionExtensions, WebApplicationExtensions
 └── http/                     # Colección de requests .http + http-client.env.json
 
@@ -91,6 +98,8 @@ dotnet run --project src/TalosChallenge.WebApi
 Por defecto escucha en:
 - HTTP: `http://localhost:5284`
 - HTTPS: `https://localhost:7275`
+- Documentación interactiva (**Scalar UI**, solo en *Development*): `http://localhost:5284/scalar/v1`
+- Especificación OpenAPI JSON: `http://localhost:5284/openapi/v1.json`
 
 ### Autenticación
 
@@ -185,3 +194,10 @@ dotnet test
 - **Registro automático de handlers**: `AddApplicationHandlers()` escanea el ensamblado y registra toda clase concreta `*Handler` como `Scoped` (igual que FluentValidation con `AddValidatorsFromAssembly`).
 - **Extensiones reutilizables**: `DbSetExtensions.GetByIdAsync<TEntity>` y `ValidationFilter<TRequest>` eliminan código repetido en handlers y endpoints.
 - **Patrón `Result<T>`**: respuestas de negocio explícitas mapeadas a `ProblemDetails` estándar mediante `ResultExtensions.ToProblem()`.
+
+## Mejoras futuras
+
+- Rotación de claves y una API Key por cliente.
+- Autenticación de usuarios con roles y permisos (JWT u OAuth).
+- Envío de logs y métricas a un sistema central (OpenTelemetry / Seq / Application Insights).
+- Restricciones `CHECK` en SQLite para longitudes máximas y migración de auditoría a almacenamiento persistente si el volumen lo requiere.

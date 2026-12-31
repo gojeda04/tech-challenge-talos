@@ -6,7 +6,15 @@ using TalosChallenge.WebApi.Domain.Entities;
 
 namespace TalosChallenge.WebApi.Application.Currencies.Commands;
 
-public sealed record CreateCurrencyCommand(string Code, string Name, decimal RateToBase);
+public sealed record CreateCurrencyCommand(string Code, string Name, decimal RateToBase)
+    : INormalizable<CreateCurrencyCommand>
+{
+    public CreateCurrencyCommand Normalize() => this with
+    {
+        Code = TextNormalizer.Code(Code),
+        Name = TextNormalizer.Clean(Name)
+    };
+}
 
 public sealed class CreateCurrencyValidator : AbstractValidator<CreateCurrencyCommand>
 {
