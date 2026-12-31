@@ -1,4 +1,4 @@
-namespace TalosChallenge.WebApi.Common;
+namespace TalosChallenge.WebApi.Application.Common;
 
 /// <summary>
 /// Resultado paginado reutilizable para endpoints de listado.

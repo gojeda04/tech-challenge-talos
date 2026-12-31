@@ -1,4 +1,4 @@
-﻿using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 
 namespace TalosChallenge.WebApi.Application.CurrencyConversion
 {

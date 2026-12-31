@@ -1,8 +1,13 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using TalosChallenge.WebApi.Auth;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Application.Common;
+using TalosChallenge.WebApi.Infrastructure.Audit;
+using TalosChallenge.WebApi.Infrastructure.Database;
+using TalosChallenge.WebApi.Infrastructure.Health;
+using TalosChallenge.WebApi.Infrastructure.Security;
 
 namespace TalosChallenge.WebApi.Extensions
 {
@@ -16,18 +21,59 @@ namespace TalosChallenge.WebApi.Extensions
         /// </summary>
         public static IServiceCollection AddAppServices(this IServiceCollection services, IConfiguration configuration)
         {
+            // Registra el interceptor de auditoría en archivo (.log, sin tabla AuditLogs).
+            services.AddScoped<AuditInterceptor>();
+
             // Lee la cadena de conexión "DefaultConnection" desde appsettings.json.
             var connectionString = configuration.GetConnectionString("DefaultConnection");
-            // Registra el DbContext usando SQLite como motor de base de datos.
-            services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+            // Registra el DbContext usando SQLite con el interceptor de auditoría.
+            services.AddDbContext<AppDbContext>((sp, options) => options
+                .UseSqlite(connectionString)
+                .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
 
             // Obtiene la sección "ApiKey" desde appsettings.json.
             var apiKeyOptionsSection = configuration.GetSection(ApiKeyOptions.SectionName);
             // Enlaza esa sección con la clase ApiKeyOptions para poder inyectarla con IOptions<ApiKeyOptions>.
             services.Configure<ApiKeyOptions>(apiKeyOptionsSection);
 
-            // Habilita respuestas estándar ProblemDetails para errores no controlados.
+            // Rechaza propiedades JSON no previstas en los DTOs (ej. "isAdmin").
+            services.ConfigureHttpJsonOptions(options =>
+                options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
+
+            // Habilita respuestas estándar ProblemDetails y el manejador global de excepciones.
             services.AddProblemDetails();
+            services.AddExceptionHandler<GlobalExceptionHandler>();
+
+            // Registra el health check que verifica la conectividad con SQLite.
+            services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+            // Registra la especificación OpenAPI con el esquema de seguridad X-API-KEY.
+            services.AddOpenApi(options =>
+            {
+                options.AddDocumentTransformer((document, _, _) =>
+                {
+                    document.Info.Title = "TalosChallenge WebApi";
+                    document.Info.Version = "v1";
+
+                    document.Components ??= new OpenApiComponents();
+                    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                    document.Components.SecuritySchemes["ApiKey"] = new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.ApiKey,
+                        In = ParameterLocation.Header,
+                        Name = ApiKeyOptions.HeaderName,
+                        Description = "API Key requerida en el header X-API-KEY."
+                    };
+
+                    document.Security ??= [];
+                    document.Security.Add(new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("ApiKey", document)] = []
+                    });
+
+                    return Task.CompletedTask;
+                });
+            });
 
             // Registra todos los validadores de FluentValidation de este ensamblado.
             services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly);

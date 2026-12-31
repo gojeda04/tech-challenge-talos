@@ -1,7 +1,7 @@
 using TalosChallenge.WebApi.Application.Currencies;
 using TalosChallenge.WebApi.Application.Currencies.Commands;
 using TalosChallenge.WebApi.Application.Currencies.Queries;
-using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 
 namespace TalosChallenge.WebApi.Endpoints;
 

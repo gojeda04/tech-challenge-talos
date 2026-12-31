@@ -1,7 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using TalosChallenge.WebApi.Domain.Entities;
 
-namespace TalosChallenge.WebApi.Database
+namespace TalosChallenge.WebApi.Infrastructure.Database
 {
     public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {

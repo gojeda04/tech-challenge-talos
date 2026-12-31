@@ -1,4 +1,4 @@
-﻿namespace TalosChallenge.WebApi.Auth
+namespace TalosChallenge.WebApi.Infrastructure.Security
 {
     public sealed class ApiKeyOptions
     {

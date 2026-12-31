@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using TalosChallenge.Tests.Infrastructure;
 using TalosChallenge.WebApi.Application.Users;
-using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 
 namespace TalosChallenge.Tests.Users;
 

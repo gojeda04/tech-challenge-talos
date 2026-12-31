@@ -1,8 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TalosChallenge.WebApi.Domain.Entities;
 
-namespace TalosChallenge.WebApi.Database.Configurations;
+namespace TalosChallenge.WebApi.Infrastructure.Database.Configurations;
 
 public sealed class CurrencyConfiguration : IEntityTypeConfiguration<Currency>
 {
