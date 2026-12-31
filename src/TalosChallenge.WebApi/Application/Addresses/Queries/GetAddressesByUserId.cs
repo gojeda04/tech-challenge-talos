@@ -16,10 +16,10 @@ public sealed class GetAddressesByUserIdHandler(AppDbContext db)
 {
     public async Task<Result<IReadOnlyList<AddressResponse>>> HandleAsync(
         GetAddressesByUserIdQuery query, 
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
         var userExists = await db.Users
-            .AnyAsync(u => u.Id == query.UserId, cancellationToken);
+            .AnyAsync(u => u.Id == query.UserId, ct);
 
         if (!userExists)
         {
@@ -35,7 +35,7 @@ public sealed class GetAddressesByUserIdHandler(AppDbContext db)
             .OrderByDescending(a => a.IsDefault)
             .ThenBy(a => a.Id)
             .Select(a => AddressResponse.FromEntity(a))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
         return Result<IReadOnlyList<AddressResponse>>.Success(addresses);
     }

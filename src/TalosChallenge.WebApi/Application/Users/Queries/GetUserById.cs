@@ -10,7 +10,7 @@ public sealed class GetUserByIdHandler(AppDbContext db)
 {
     public async Task<Result<UserResponse>> HandleAsync(
         GetUserByIdQuery query,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
         var user = await db.Users
             .AsNoTracking()
@@ -22,7 +22,7 @@ public sealed class GetUserByIdHandler(AppDbContext db)
                 u.IsActive,
                 u.CreatedAtUtc,
                 u.UpdatedAtUtc))
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(ct);
 
         if (user is null)
         {

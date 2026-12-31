@@ -14,7 +14,7 @@ namespace TalosChallenge.WebApi.Database
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         }
 
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        public override Task<int> SaveChangesAsync(CancellationToken ct = default)
         {
             var entries = ChangeTracker.Entries<BaseEntity>();
 
@@ -30,7 +30,7 @@ namespace TalosChallenge.WebApi.Database
                 }
             }
 
-            return base.SaveChangesAsync(cancellationToken);
+            return base.SaveChangesAsync(ct);
         }
     }
 }

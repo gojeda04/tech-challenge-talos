@@ -23,6 +23,7 @@ app.UseAppMiddlewares();
 app.MapUsersEndpoints();
 app.MapAddressesEndpoints();
 app.MapCurrenciesEndpoints();
+app.MapCurrencyConversionEndpoints();
 
 // Arranca el servidor web y empieza a escuchar peticiones HTTP.
 app.Run(); 

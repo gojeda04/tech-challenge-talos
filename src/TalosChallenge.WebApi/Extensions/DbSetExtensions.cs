@@ -15,9 +15,9 @@ public static class DbSetExtensions
     public static Task<TEntity?> GetByIdAsync<TEntity>(
         this DbSet<TEntity> dbSet,
         int id,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
         where TEntity : BaseEntity
     {
-        return dbSet.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        return dbSet.FirstOrDefaultAsync(e => e.Id == id, ct);
     }
 }

@@ -31,9 +31,9 @@ public sealed class UpdateUserHandler(AppDbContext db)
 {
     public async Task<Result<UserResponse>> HandleAsync(
         UpdateUserCommand command,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
-        var user = await db.Users.GetByIdAsync(command.Id, cancellationToken);
+        var user = await db.Users.GetByIdAsync(command.Id, ct);
 
         if (user is null)
         {
@@ -47,7 +47,7 @@ public sealed class UpdateUserHandler(AppDbContext db)
         var normalizedName = command.Name.Trim();
 
         var emailInUse = await db.Users
-            .AnyAsync(u => u.Id != command.Id && u.Email.ToLower() == normalizedEmail, cancellationToken);
+            .AnyAsync(u => u.Id != command.Id && u.Email.ToLower() == normalizedEmail, ct);
 
         if (emailInUse)
         {
@@ -58,7 +58,7 @@ public sealed class UpdateUserHandler(AppDbContext db)
         }
 
         user.Update(normalizedName, normalizedEmail, command.IsActive);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<UserResponse>.Success(UserResponse.FromEntity(user));
     }

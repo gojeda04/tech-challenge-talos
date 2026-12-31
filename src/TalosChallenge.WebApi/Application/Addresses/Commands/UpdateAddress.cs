@@ -68,9 +68,9 @@ public sealed class UpdateAddressHandler(AppDbContext db)
 {
     public async Task<Result<AddressResponse>> HandleAsync(
         UpdateAddressCommand command,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
-        var address = await db.Addresses.GetByIdAsync(command.Id, cancellationToken);
+        var address = await db.Addresses.GetByIdAsync(command.Id, ct);
 
         if (address is null)
         {
@@ -85,7 +85,7 @@ public sealed class UpdateAddressHandler(AppDbContext db)
         {
             var currentDefaults = await db.Addresses
                 .Where(a => a.UserId == address.UserId && a.IsDefault && a.Id != address.Id)
-                .ToListAsync(cancellationToken);
+                .ToListAsync(ct);
 
             foreach (var existing in currentDefaults)
             {
@@ -101,7 +101,7 @@ public sealed class UpdateAddressHandler(AppDbContext db)
             string.IsNullOrWhiteSpace(command.ZipCode) ? null : command.ZipCode.Trim(),
             command.IsDefault);
 
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<AddressResponse>.Success(AddressResponse.FromEntity(address));
     }

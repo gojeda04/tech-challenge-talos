@@ -11,9 +11,9 @@ public sealed class DeleteUserHandler(AppDbContext db)
 {
     public async Task<Result<bool>> HandleAsync(
         DeleteUserCommand command,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
-        var user = await db.Users.GetByIdAsync(command.Id, cancellationToken);
+        var user = await db.Users.GetByIdAsync(command.Id, ct);
 
         if (user is null)
         {
@@ -24,7 +24,7 @@ public sealed class DeleteUserHandler(AppDbContext db)
         }
 
         var hasAddresses = await db.Addresses
-            .AnyAsync(a => a.UserId == command.Id, cancellationToken);
+            .AnyAsync(a => a.UserId == command.Id, ct);
 
         if (hasAddresses)
         {
@@ -35,7 +35,7 @@ public sealed class DeleteUserHandler(AppDbContext db)
         }
 
         db.Users.Remove(user);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<bool>.Success(true);
     }
