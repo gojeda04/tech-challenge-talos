@@ -1,6 +1,6 @@
-﻿using TalosChallenge.WebApi.Application.CurrencyConversion;
+using TalosChallenge.WebApi.Application.CurrencyConversion;
 using TalosChallenge.WebApi.Application.CurrencyConversion.Commands;
-using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 
 namespace TalosChallenge.WebApi.Endpoints
 {

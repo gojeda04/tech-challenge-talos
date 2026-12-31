@@ -1,8 +1,8 @@
-﻿using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace TalosChallenge.WebApi.Auth
+namespace TalosChallenge.WebApi.Infrastructure.Auth
 {
     public sealed class ApiKeyMiddleware(RequestDelegate next, IOptions<ApiKeyOptions> options)
     {

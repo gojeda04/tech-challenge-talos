@@ -1,6 +1,6 @@
-﻿namespace TalosChallenge.WebApi.Application.Currencies
+namespace TalosChallenge.WebApi.Application.Currencies
 {
-    using TalosChallenge.WebApi.Common;
+    using TalosChallenge.WebApi.Application.Common;
     using TalosChallenge.WebApi.Domain.Entities;
 
 

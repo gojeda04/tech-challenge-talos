@@ -1,8 +1,8 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
-using TalosChallenge.WebApi.Auth;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Infrastructure.Auth;
+using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.WebApi.Extensions
 {

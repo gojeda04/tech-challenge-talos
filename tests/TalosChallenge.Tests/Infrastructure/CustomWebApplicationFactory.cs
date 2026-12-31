@@ -4,8 +4,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using TalosChallenge.WebApi.Auth;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Infrastructure.Auth;
+using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.Tests.Infrastructure;
 

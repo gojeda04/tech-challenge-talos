@@ -1,5 +1,5 @@
-using TalosChallenge.WebApi.Auth;
-using TalosChallenge.WebApi.Middleware;
+using TalosChallenge.WebApi.Infrastructure.Auth;
+using TalosChallenge.WebApi.Infrastructure.Middleware;
 
 namespace TalosChallenge.WebApi.Extensions
 {

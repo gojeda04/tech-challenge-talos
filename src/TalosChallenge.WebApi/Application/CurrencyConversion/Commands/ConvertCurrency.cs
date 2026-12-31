@@ -1,6 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.WebApi.Application.CurrencyConversion.Commands;
 

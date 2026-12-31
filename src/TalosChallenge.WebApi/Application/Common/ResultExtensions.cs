@@ -1,4 +1,4 @@
-namespace TalosChallenge.WebApi.Common;
+namespace TalosChallenge.WebApi.Application.Common;
 
 /// <summary>
 /// Helpers para convertir errores del patrón Result a respuestas HTTP estándar.

@@ -1,4 +1,4 @@
-﻿using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 using TalosChallenge.WebApi.Domain.Entities;
 
 namespace TalosChallenge.WebApi.Application.Addresses

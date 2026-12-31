@@ -1,6 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 
-namespace TalosChallenge.WebApi.Common
+namespace TalosChallenge.WebApi.Application.Common
 {
     public sealed class ValidationFilter<TRequest> : IEndpointFilter
     {

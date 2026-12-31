@@ -1,7 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using TalosChallenge.WebApi.Common;
-using TalosChallenge.WebApi.Database;
+using TalosChallenge.WebApi.Application.Common;
+using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.WebApi.Application.Users.Queries;
 

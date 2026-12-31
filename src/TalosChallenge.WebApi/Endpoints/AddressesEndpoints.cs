@@ -2,7 +2,7 @@ using FluentValidation;
 using TalosChallenge.WebApi.Application.Addresses;
 using TalosChallenge.WebApi.Application.Addresses.Commands;
 using TalosChallenge.WebApi.Application.Addresses.Queries;
-using TalosChallenge.WebApi.Common;
+using TalosChallenge.WebApi.Application.Common;
 
 namespace TalosChallenge.WebApi.Endpoints;
 
