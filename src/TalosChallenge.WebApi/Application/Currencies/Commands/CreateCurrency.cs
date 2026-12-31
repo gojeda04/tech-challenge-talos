@@ -14,7 +14,7 @@ public sealed class CreateCurrencyValidator : AbstractValidator<CreateCurrencyCo
     {
         RuleFor(x => x.Code)
             .NotEmpty().WithMessage("El código es obligatorio.")
-            .Length(3).WithMessage("El código debe tener exactamente 3 caracteres (ej. USD, PYG).");
+            .Matches(@"^\s*[A-Za-z]{3}\s*$").WithMessage("El código debe tener exactamente 3 letras ISO (ej. USD, PYG).");
 
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre es obligatorio.")
@@ -27,12 +27,12 @@ public sealed class CreateCurrencyValidator : AbstractValidator<CreateCurrencyCo
 
 public sealed class CreateCurrencyHandler(AppDbContext db)
 {
-    public async Task<Result<CurrencyResponse>> HandleAsync(CreateCurrencyCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<CurrencyResponse>> HandleAsync(CreateCurrencyCommand command, CancellationToken ct = default)
     {
         var normalizedCode = command.Code.Trim().ToUpperInvariant();
 
         var exists = await db.Currencies
-            .AnyAsync(c => c.Code == normalizedCode, cancellationToken);
+            .AnyAsync(c => c.Code == normalizedCode, ct);
 
         if (exists)
         {
@@ -45,7 +45,7 @@ public sealed class CreateCurrencyHandler(AppDbContext db)
         var currency = new Currency(normalizedCode, command.Name, command.RateToBase);
 
         db.Currencies.Add(currency);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<CurrencyResponse>.Success(CurrencyResponse.FromEntity(currency));
     }

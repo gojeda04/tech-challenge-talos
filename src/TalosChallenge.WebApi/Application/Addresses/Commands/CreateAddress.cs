@@ -57,10 +57,10 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
 
     public sealed class CreateAddressHandler(AppDbContext db)
     {
-        public async Task<Result<AddressResponse>> HandleAsync(CreateAddressCommand command, CancellationToken cancellationToken = default)
+        public async Task<Result<AddressResponse>> HandleAsync(CreateAddressCommand command, CancellationToken ct = default)
         {
             var userExists = await db.Users
-                .AnyAsync(u => u.Id == command.UserId, cancellationToken);
+                .AnyAsync(u => u.Id == command.UserId, ct);
 
             if (!userExists)
             {
@@ -74,7 +74,7 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
             {
                 var currentDefaults = await db.Addresses
                     .Where(a => a.UserId == command.UserId && a.IsDefault)
-                    .ToListAsync(cancellationToken);
+                    .ToListAsync(ct);
 
                 foreach (var existing in currentDefaults)
                 {
@@ -92,7 +92,7 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
                 command.IsDefault);
 
             db.Addresses.Add(address);
-            await db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(ct);
 
             return Result<AddressResponse>.Success(AddressResponse.FromEntity(address));
         }

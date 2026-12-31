@@ -30,13 +30,13 @@ public sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>
 
 public sealed class CreateUserHandler(AppDbContext db)
 {
-    public async Task<Result<UserResponse>> HandleAsync(CreateUserCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<UserResponse>> HandleAsync(CreateUserCommand command, CancellationToken ct = default)
     {
         var normalizedEmail = command.Email.Trim().ToLowerInvariant();
         var normalizedName = command.Name.Trim();
 
         var emailExists = await db.Users
-            .AnyAsync(u => u.Email.ToLower() == normalizedEmail, cancellationToken);
+            .AnyAsync(u => u.Email.ToLower() == normalizedEmail, ct);
 
         if (emailExists)
         {
@@ -50,7 +50,7 @@ public sealed class CreateUserHandler(AppDbContext db)
         var user = new User(normalizedName, normalizedEmail, hash, salt);
 
         db.Users.Add(user);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<UserResponse>.Success(UserResponse.FromEntity(user));
     }

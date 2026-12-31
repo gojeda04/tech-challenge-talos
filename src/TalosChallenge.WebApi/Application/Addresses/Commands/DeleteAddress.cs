@@ -14,9 +14,9 @@ public sealed record DeleteAddressCommand(int Id);
 /// </summary>
 public sealed class DeleteAddressHandler(AppDbContext db)
 {
-    public async Task<Result<bool>> HandleAsync(DeleteAddressCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> HandleAsync(DeleteAddressCommand command, CancellationToken ct = default)
     {
-        var address = await db.Addresses.GetByIdAsync(command.Id, cancellationToken);
+        var address = await db.Addresses.GetByIdAsync(command.Id, ct);
 
         if (address is null)
         {
@@ -27,7 +27,7 @@ public sealed class DeleteAddressHandler(AppDbContext db)
         }
 
         db.Addresses.Remove(address);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(ct);
 
         return Result<bool>.Success(true);
     }

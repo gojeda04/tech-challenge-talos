@@ -1,0 +1,43 @@
+### 1. Convertir USD a PYG (esperado: 200 OK -> 600000)
+POST {{host}}/currency/convert
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "fromCurrencyCode": "USD",
+  "toCurrencyCode": "PYG",
+  "amount": 100
+}
+
+### 2. Convertir misma moneda (esperado: 200 OK -> 50)
+POST {{host}}/currency/convert
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "fromCurrencyCode": "usd",
+  "toCurrencyCode": "USD",
+  "amount": 50
+}
+
+### 3. Moneda inexistente (esperado: 404 Not Found)
+POST {{host}}/currency/convert
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "fromCurrencyCode": "USD",
+  "toCurrencyCode": "ZZZ",
+  "amount": 10
+}
+
+### 4. Monto inválido (esperado: 400 Bad Request)
+POST {{host}}/currency/convert
+Content-Type: application/json
+X-API-KEY: {{apiKey}}
+
+{
+  "fromCurrencyCode": "USD",
+  "toCurrencyCode": "EUR",
+  "amount": 0
+}

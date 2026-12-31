@@ -21,7 +21,7 @@ public sealed class GetUsersValidator : AbstractValidator<GetUsersQuery>
 
 public sealed class GetUsersHandler(AppDbContext db)
 {
-    public async Task<PagedResult<UserResponse>> HandleAsync(GetUsersQuery query, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<UserResponse>> HandleAsync(GetUsersQuery query, CancellationToken ct = default)
     {
         var usersQuery = db.Users.AsNoTracking();
 
@@ -30,7 +30,7 @@ public sealed class GetUsersHandler(AppDbContext db)
             usersQuery = usersQuery.Where(u => u.IsActive == query.IsActive.Value);
         }
 
-        var totalCount = await usersQuery.CountAsync(cancellationToken);
+        var totalCount = await usersQuery.CountAsync(ct);
 
         var items = await usersQuery
             .OrderBy(u => u.Id)
@@ -43,7 +43,7 @@ public sealed class GetUsersHandler(AppDbContext db)
                 u.IsActive,
                 u.CreatedAtUtc,
                 u.UpdatedAtUtc))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
         return new PagedResult<UserResponse>(items, query.Page, query.PageSize, totalCount);
     }

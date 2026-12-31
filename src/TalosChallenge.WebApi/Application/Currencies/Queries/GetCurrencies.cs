@@ -5,12 +5,12 @@ namespace TalosChallenge.WebApi.Application.Currencies.Queries;
 
 public sealed class GetCurrenciesHandler(AppDbContext db)
 {
-    public async Task<IReadOnlyList<CurrencyResponse>> HandleAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<CurrencyResponse>> HandleAsync(CancellationToken ct = default)
     {
         return await db.Currencies
             .AsNoTracking()
             .OrderBy(c => c.Code)
             .Select(c => CurrencyResponse.FromEntity(c))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
     }
 }
