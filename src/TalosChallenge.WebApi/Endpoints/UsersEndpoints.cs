@@ -1,4 +1,3 @@
-using FluentValidation;
 using TalosChallenge.WebApi.Application.Users;
 using TalosChallenge.WebApi.Application.Users.Commands;
 using TalosChallenge.WebApi.Application.Users.Queries;
@@ -18,6 +17,7 @@ public static class UsersEndpoints
         group.MapPost("/", async (CreateUserCommand command, CreateUserHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(command, ct);
+
             return result.IsSuccess
                 ? Results.Created($"/users/{result.Value!.Id}", result.Value)
                 : result.Error!.ToProblem();
@@ -29,33 +29,21 @@ public static class UsersEndpoints
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status409Conflict);
 
-        group.MapGet("/", async (
-            bool? isActive,
-            IValidator<GetUsersQuery> validator,
-            GetUsersHandler handler,
-            CancellationToken ct,
-            int page = 1,
-            int pageSize = 10) =>
+        group.MapGet("/", async (bool? isActive, GetUsersHandler handler, CancellationToken ct) =>
         {
-            var query = new GetUsersQuery(isActive, page, pageSize);
-
-            var validation = await validator.ValidateAsync(query, ct);
-            if (!validation.IsValid)
-            {
-                return Results.ValidationProblem(validation.ToDictionary());
-            }
-
+            var query = new GetUsersQuery(isActive);
             var users = await handler.HandleAsync(query, ct);
+
             return Results.Ok(users);
         })
         .WithName("GetUsers")
-        .Produces<PagedResult<UserResponse>>()
-        .ProducesValidationProblem()
+        .Produces<IReadOnlyList<UserResponse>>()
         .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/{id:int}", async (int id, GetUserByIdHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(new GetUserByIdQuery(id), ct);
+
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : result.Error!.ToProblem();
@@ -65,22 +53,12 @@ public static class UsersEndpoints
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPut("/{id:int}", async (
-            int id,
-            UpdateUserRequest request,
-            IValidator<UpdateUserCommand> validator,
-            UpdateUserHandler handler,
-            CancellationToken ct) =>
+        group.MapPut("/{id:int}", async (int id, UpdateUserRequest request, UpdateUserHandler handler, CancellationToken ct) =>
         {
             var command = new UpdateUserCommand(id, request.Name, request.Email, request.IsActive);
 
-            var validation = await validator.ValidateAsync(command, ct);
-            if (!validation.IsValid)
-            {
-                return Results.ValidationProblem(validation.ToDictionary());
-            }
-
             var result = await handler.HandleAsync(command, ct);
+
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : result.Error!.ToProblem();
@@ -90,11 +68,13 @@ public static class UsersEndpoints
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status409Conflict);
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .AddEndpointFilter<ValidationFilter<UpdateUserRequest>>();
 
         group.MapDelete("/{id:int}", async (int id, DeleteUserHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(new DeleteUserCommand(id), ct);
+
             return result.IsSuccess
                 ? Results.NoContent()
                 : result.Error!.ToProblem();

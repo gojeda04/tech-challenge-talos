@@ -15,7 +15,17 @@ public sealed record UpdateAddressRequest(
     string Country,
     string? State = null,
     string? ZipCode = null,
-    bool IsDefault = false);
+    bool IsDefault = false) : INormalizable<UpdateAddressRequest>
+{
+    public UpdateAddressRequest Normalize() => this with
+    {
+        Street = TextNormalizer.Clean(Street),
+        City = TextNormalizer.Clean(City),
+        Country = TextNormalizer.Clean(Country),
+        State = string.IsNullOrWhiteSpace(State) ? null : TextNormalizer.Clean(State),
+        ZipCode = string.IsNullOrWhiteSpace(ZipCode) ? null : TextNormalizer.Clean(ZipCode)
+    };
+}
 
 /// <summary>
 /// Comando para actualizar una dirección existente.
@@ -32,13 +42,10 @@ public sealed record UpdateAddressCommand(
 /// <summary>
 /// Validador FluentValidation para <see cref="UpdateAddressCommand"/>.
 /// </summary>
-public sealed class UpdateAddressValidator : AbstractValidator<UpdateAddressCommand>
+public sealed class UpdateAddressValidator : AbstractValidator<UpdateAddressRequest>
 {
     public UpdateAddressValidator()
     {
-        RuleFor(x => x.Id)
-            .GreaterThan(0).WithMessage("El Id de la dirección debe ser mayor a 0.");
-
         RuleFor(x => x.Street)
             .NotEmpty().WithMessage("La calle es obligatoria.")
             .MaximumLength(200).WithMessage("La calle no puede superar los 200 caracteres.");
@@ -66,9 +73,7 @@ public sealed class UpdateAddressValidator : AbstractValidator<UpdateAddressComm
 /// </summary>
 public sealed class UpdateAddressHandler(AppDbContext db)
 {
-    public async Task<Result<AddressResponse>> HandleAsync(
-        UpdateAddressCommand command,
-        CancellationToken ct = default)
+    public async Task<Result<AddressResponse>> HandleAsync(UpdateAddressCommand command, CancellationToken ct = default)
     {
         var address = await db.Addresses.GetByIdAsync(command.Id, ct);
 

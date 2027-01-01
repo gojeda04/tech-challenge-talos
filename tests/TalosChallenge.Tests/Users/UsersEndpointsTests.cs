@@ -78,12 +78,12 @@ public sealed class UsersEndpointsTests : IClassFixture<CustomWebApplicationFact
         var getResponse = await client.GetAsync($"/users/{created.Id}");
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
 
-        // 3. Listar usuarios paginado (GET /users?page=1&pageSize=10)
-        var listResponse = await client.GetAsync("/users?page=1&pageSize=10");
+        // 3. Listar usuarios (GET /users)
+        var listResponse = await client.GetAsync("/users");
         Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
-        var paged = await listResponse.Content.ReadFromJsonAsync<PagedResult<UserResponse>>();
-        Assert.NotNull(paged);
-        Assert.Contains(paged.Items, u => u.Id == created.Id);
+        var users = await listResponse.Content.ReadFromJsonAsync<List<UserResponse>>();
+        Assert.NotNull(users);
+        Assert.Contains(users, u => u.Id == created.Id);
 
         // 4. Actualizar usuario (PUT /users/{id})
         var updateResponse = await client.PutAsJsonAsync($"/users/{created.Id}", new

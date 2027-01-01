@@ -1,8 +1,8 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TalosChallenge.WebApi.Application.Common;
-using TalosChallenge.WebApi.Infrastructure.Database;
 using TalosChallenge.WebApi.Domain.Entities;
+using TalosChallenge.WebApi.Infrastructure.Database;
 
 namespace TalosChallenge.WebApi.Application.Addresses.Commands
 {
@@ -15,7 +15,17 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
         string Country,
         string? State = null,
         string? ZipCode = null,
-        bool IsDefault = false);
+        bool IsDefault = false) : INormalizable<CreateAddressRequest>
+    {
+        public CreateAddressRequest Normalize() => this with
+        {
+            Street = TextNormalizer.Clean(Street),
+            City = TextNormalizer.Clean(City), 
+            Country = TextNormalizer.Clean(Country),
+            State = string.IsNullOrWhiteSpace(State) ? null : TextNormalizer.Clean(State),
+            ZipCode = string.IsNullOrWhiteSpace(ZipCode) ? null : TextNormalizer.Clean(ZipCode)
+        };
+    }
 
     public sealed record CreateAddressCommand(
         int UserId,
@@ -26,13 +36,10 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
         string? ZipCode,
         bool IsDefault);
 
-    public sealed class CreateAddressValidator : AbstractValidator<CreateAddressCommand>
+    public sealed class CreateAddressValidator : AbstractValidator<CreateAddressRequest>
     {
         public CreateAddressValidator()
         {
-            RuleFor(x => x.UserId)
-                .GreaterThan(0).WithMessage("El Id de usuario debe ser mayor a 0.");
-
             RuleFor(x => x.Street)
                 .NotEmpty().WithMessage("La calle es obligatoria.")
                 .MaximumLength(200).WithMessage("La calle no puede superar los 200 caracteres.");
@@ -59,9 +66,7 @@ namespace TalosChallenge.WebApi.Application.Addresses.Commands
     {
         public async Task<Result<AddressResponse>> HandleAsync(CreateAddressCommand command, CancellationToken ct = default)
         {
-            var userExists = await db.Users
-                .AnyAsync(u => u.Id == command.UserId, ct);
-
+            var userExists = await db.Users.AnyAsync(u => u.Id == command.UserId, ct);
             if (!userExists)
             {
                 return Result<AddressResponse>.Failure(new Error(

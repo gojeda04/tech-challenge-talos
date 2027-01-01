@@ -1,4 +1,3 @@
-using FluentValidation;
 using TalosChallenge.WebApi.Application.Addresses;
 using TalosChallenge.WebApi.Application.Addresses.Commands;
 using TalosChallenge.WebApi.Application.Addresses.Queries;
@@ -15,12 +14,7 @@ public static class AddressesEndpoints
     {
         var userAddresses = app.MapGroup("/users/{userId:int}/addresses").WithTags("Addresses");
 
-        userAddresses.MapPost("/", async (
-            int userId,
-            CreateAddressRequest request,
-            IValidator<CreateAddressCommand> validator,
-            CreateAddressHandler handler,
-            CancellationToken ct) =>
+        userAddresses.MapPost("/", async (int userId, CreateAddressRequest request, CreateAddressHandler handler, CancellationToken ct) =>
         {
             var command = new CreateAddressCommand(
                 userId,
@@ -31,13 +25,9 @@ public static class AddressesEndpoints
                 request.ZipCode,
                 request.IsDefault);
 
-            var validation = await validator.ValidateAsync(command, ct);
-            if (!validation.IsValid)
-            {
-                return Results.ValidationProblem(validation.ToDictionary());
-            }
 
             var result = await handler.HandleAsync(command, ct);
+
             return result.IsSuccess
                 ? Results.Created($"/addresses/{result.Value!.Id}", result.Value)
                 : result.Error!.ToProblem();
@@ -46,14 +36,13 @@ public static class AddressesEndpoints
         .Produces<AddressResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status401Unauthorized)
-        .ProducesProblem(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .AddEndpointFilter<ValidationFilter<CreateAddressRequest>>();
 
-        userAddresses.MapGet("/", async (
-            int userId,
-            GetAddressesByUserIdHandler handler,
-            CancellationToken ct) =>
+        userAddresses.MapGet("/", async (int userId, GetAddressesByUserIdHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(new GetAddressesByUserIdQuery(userId), ct);
+
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : result.Error!.ToProblem();
@@ -65,12 +54,7 @@ public static class AddressesEndpoints
 
         var addresses = app.MapGroup("/addresses").WithTags("Addresses");
 
-        addresses.MapPut("/{id:int}", async (
-            int id,
-            UpdateAddressRequest request,
-            IValidator<UpdateAddressCommand> validator,
-            UpdateAddressHandler handler,
-            CancellationToken ct) =>
+        addresses.MapPut("/{id:int}", async (int id, UpdateAddressRequest request, UpdateAddressHandler handler, CancellationToken ct) =>
         {
             var command = new UpdateAddressCommand(
                 id,
@@ -81,13 +65,8 @@ public static class AddressesEndpoints
                 request.ZipCode,
                 request.IsDefault);
 
-            var validation = await validator.ValidateAsync(command, ct);
-            if (!validation.IsValid)
-            {
-                return Results.ValidationProblem(validation.ToDictionary());
-            }
-
             var result = await handler.HandleAsync(command, ct);
+
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : result.Error!.ToProblem();
@@ -96,14 +75,13 @@ public static class AddressesEndpoints
         .Produces<AddressResponse>()
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status401Unauthorized)
-        .ProducesProblem(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .AddEndpointFilter<ValidationFilter<UpdateAddressRequest>>();
 
-        addresses.MapDelete("/{id:int}", async (
-            int id,
-            DeleteAddressHandler handler,
-            CancellationToken ct) =>
+        addresses.MapDelete("/{id:int}", async (int id, DeleteAddressHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(new DeleteAddressCommand(id), ct);
+
             return result.IsSuccess
                 ? Results.NoContent()
                 : result.Error!.ToProblem();

@@ -18,6 +18,9 @@ public sealed record CreateCurrencyCommand(string Code, string Name, decimal Rat
 
 public sealed class CreateCurrencyValidator : AbstractValidator<CreateCurrencyCommand>
 {
+    public const decimal MinRate = 0.000001m;
+    public const decimal MaxRate = 1_000_000_000m;
+
     public CreateCurrencyValidator()
     {
         RuleFor(x => x.Code)
@@ -29,7 +32,8 @@ public sealed class CreateCurrencyValidator : AbstractValidator<CreateCurrencyCo
             .MaximumLength(120).WithMessage("El nombre no puede superar los 120 caracteres.");
 
         RuleFor(x => x.RateToBase)
-            .GreaterThan(0).WithMessage("La tasa debe ser mayor a 0.");
+            .InclusiveBetween(MinRate, MaxRate)
+            .WithMessage($"La tasa debe estar entre {MinRate} y {MaxRate}.");
     }
 }
 

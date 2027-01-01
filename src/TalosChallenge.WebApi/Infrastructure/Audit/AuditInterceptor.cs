@@ -12,7 +12,7 @@ namespace TalosChallenge.WebApi.Infrastructure.Audit;
 /// en formato JSON Lines, sin crear tabla <c>AuditLogs</c> ni alterar el esquema de la base de datos.
 /// Se registra como <c>Scoped</c> porque mantiene estado entre <c>SavingChangesAsync</c> y <c>SavedChangesAsync</c>.
 /// </summary>
-public sealed class AuditInterceptor(IConfiguration configuration) : SaveChangesInterceptor
+public sealed class AuditInterceptor(IConfiguration configuration, ILogger<AuditInterceptor> logger) : SaveChangesInterceptor
 {
     private static readonly SemaphoreSlim WriteLock = new(1, 1);
 
@@ -71,7 +71,15 @@ public sealed class AuditInterceptor(IConfiguration configuration) : SaveChanges
             c.Valores
         }));
 
-        await WriteLinesAsync(lines, cancellationToken);
+        try
+        {
+            await WriteLinesAsync(lines, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo escribir la auditoría de {Cantidad} cambios.", cambios.Count);
+        }
+
         return result;
     }
 

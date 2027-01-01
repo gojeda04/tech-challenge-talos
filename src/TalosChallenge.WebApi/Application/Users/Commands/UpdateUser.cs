@@ -6,16 +6,20 @@ using TalosChallenge.WebApi.Extensions;
 
 namespace TalosChallenge.WebApi.Application.Users.Commands;
 
-public sealed record UpdateUserRequest(string Name, string Email, bool IsActive);
+public sealed record UpdateUserRequest(string Name, string Email, bool IsActive) : INormalizable<UpdateUserRequest>
+{
+    public UpdateUserRequest Normalize() => this with
+    {
+        Name = TextNormalizer.Clean(Name),
+        Email = TextNormalizer.Email(Email)
+    };
+}
 public sealed record UpdateUserCommand(int Id, string Name, string Email, bool IsActive);
 
-public sealed class UpdateUserValidator : AbstractValidator<UpdateUserCommand>
+public sealed class UpdateUserValidator : AbstractValidator<UpdateUserRequest>
 {
     public UpdateUserValidator()
     {
-        RuleFor(x => x.Id)
-            .GreaterThan(0).WithMessage("El Id debe ser mayor que 0.");
-
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre es obligatorio.")
             .MaximumLength(120).WithMessage("El nombre no puede superar los 120 caracteres.");
