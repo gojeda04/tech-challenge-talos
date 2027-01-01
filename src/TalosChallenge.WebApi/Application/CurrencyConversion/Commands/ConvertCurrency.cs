@@ -15,8 +15,11 @@ public sealed record ConvertCurrencyQuery(string FromCurrencyCode, string ToCurr
     };
 }
 
+
 public sealed class ConvertCurrencyValidator : AbstractValidator<ConvertCurrencyQuery>
 {
+    public const decimal MaxAmount = 1_000_000_000_000m;
+
     public ConvertCurrencyValidator()
     {
         RuleFor(x => x.FromCurrencyCode)
@@ -28,7 +31,8 @@ public sealed class ConvertCurrencyValidator : AbstractValidator<ConvertCurrency
             .Matches(@"^\s*[A-Za-z]{3}\s*$").WithMessage("El código de moneda de destino debe tener 3 letras ISO (ej. USD, PYG).");
 
         RuleFor(x => x.Amount)
-            .GreaterThan(0).WithMessage("El monto a convertir debe ser mayor a 0.");
+            .GreaterThan(0).WithMessage("El monto a convertir debe ser mayor a 0.")
+            .LessThanOrEqualTo(MaxAmount).WithMessage($"El monto no puede superar {MaxAmount}.");
     }
 }
 

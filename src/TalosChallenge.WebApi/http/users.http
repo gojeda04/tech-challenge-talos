@@ -32,21 +32,6 @@ X-API-KEY: {{apiKey}}
   "password": "123"
 }
 
-### 4. Listar usuarios paginado (esperado: 200 OK)
-GET {{host}}/users?page=1&pageSize=10
-Accept: application/json
-X-API-KEY: {{apiKey}}
-
-### 5. Listar solo usuarios activos (esperado: 200 OK)
-GET {{host}}/users?isActive=true&page=1&pageSize=10
-Accept: application/json
-X-API-KEY: {{apiKey}}
-
-### 6. Listar con paginación inválida (esperado: 400 Bad Request)
-GET {{host}}/users?page=0&pageSize=999
-Accept: application/json
-X-API-KEY: {{apiKey}}
-
 ### 7. Obtener usuario por Id (esperado: 200 OK)
 GET {{host}}/users/1
 Accept: application/json
